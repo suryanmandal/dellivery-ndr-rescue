@@ -1,0 +1,12 @@
+{
+  "name": "dellivery-ndr-rescue",
+  "version": "1.0.0",
+  "description": "AI agent that rescues failed COD deliveries (NDR) over a WhatsApp-style chat, with TMS write-back and an ops console.",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/agent.test.js",
+    "eval": "node scripts/eval.js"
+  }
+}

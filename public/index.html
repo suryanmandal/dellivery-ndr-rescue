@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dellivery NDR Rescue — Ops Console</title>
+<style>
+  :root{
+    --bg:#FFFFFF; --panel:#F9FAFB; --ink:#111827; --muted:#6B7280; --faint:#9CA3AF;
+    --border:#E5E7EB; --green:#0E7C5B; --green-dark:#0A5F45; --wa:#25D366;
+    --amber:#B45309; --amber-bg:#FEF3C7; --red:#B91C1C; --red-bg:#FEE2E2;
+    --blue:#1D4ED8; --blue-bg:#DBEAFE; --green-bg:#D1FAE5; --grey-bg:#F3F4F6;
+    --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit}
+  /* Header */
+  header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-mark{width:36px;height:36px;border-radius:10px;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+  .logo h1{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .logo p{font-size:12px;color:var(--muted)}
+  .header-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .key-input{width:250px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px}
+  .key-input:focus{outline:2px solid var(--green);outline-offset:0;border-color:transparent}
+  .btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:600;font-size:13px;transition:.15s}
+  .btn:hover{background:var(--panel)}
+  .btn-primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn-primary:hover{background:var(--green-dark)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .mode-pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--amber-bg);color:var(--amber)}
+  .mode-pill.live{background:var(--green-bg);color:var(--green-dark)}
+  /* Metrics */
+  .metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:16px 24px 4px}
+  .metric{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);background:#fff}
+  .metric .label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .metric .value{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+  .metric .sub{font-size:12px;color:var(--muted)}
+  .metric.hero{border-color:#A7F3D0;background:linear-gradient(180deg,#F0FDF9,#fff)}
+  .metric.hero .value{color:var(--green-dark)}
+  /* Layout */
+  main{display:grid;grid-template-columns:330px 1fr 320px;gap:16px;padding:16px 24px 24px;align-items:start}
+  .card{border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);background:#fff;overflow:hidden}
+  .card-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-head h2{font-size:14px;font-weight:700}
+  .card-head .count{font-size:12px;color:var(--muted)}
+  /* List */
+  .filters{padding:12px 16px;border-bottom:1px solid var(--border);display:grid;gap:8px;background:var(--panel)}
+  .filters input,.filters select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13px}
+  .filter-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ship-list{max-height:560px;overflow-y:auto}
+  .ship{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:.12s}
+  .ship:hover{background:var(--panel)}
+  .ship.active{background:#F0FDF9;box-shadow:inset 3px 0 0 var(--green)}
+  .ship-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ship-name{font-weight:700;font-size:13.5px}
+  .ship-meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .pill{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .pill.queued{background:var(--grey-bg);color:var(--muted)}
+  .pill.contacted{background:var(--blue-bg);color:var(--blue)}
+  .pill.resolved{background:var(--green-bg);color:var(--green-dark)}
+  .pill.opted_out,.pill.closed_abuse{background:var(--red-bg);color:var(--red)}
+  .pill.human{background:var(--amber-bg);color:var(--amber)}
+  .reason{font-size:11px;font-weight:600;color:var(--muted)}
+  .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px}
+  /* Chat */
+  .chat-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:var(--green-bg);color:var(--green-dark);display:grid;place-items:center;font-weight:800}
+  .chat-head .who{font-weight:700}
+  .chat-head .sub{font-size:12px;color:var(--muted)}
+  .chat-body{background:#F7F8F7;background-image:radial-gradient(#E7EBE7 1px,transparent 1px);background-size:18px 18px;min-height:380px;max-height:480px;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:8px}
+  .bubble{max-width:78%;padding:9px 12px;border-radius:12px;font-size:13.5px;box-shadow:0 1px 1px rgba(0,0,0,.06);white-space:pre-wrap;word-break:break-word}
+  .bubble .from{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+  .bubble.agent{align-self:flex-end;background:#DCF8C6;border-bottom-right-radius:4px}
+  .bubble.agent .from{color:var(--green-dark)}
+  .bubble.human{align-self:flex-end;background:#FEF3C7;border-bottom-right-radius:4px}
+  .bubble.human .from{color:var(--amber)}
+  .bubble.customer{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+  .bubble.customer .from{color:var(--muted)}
+  .chat-empty{margin:auto;text-align:center;color:var(--muted);max-width:320px}
+  .chat-empty b{color:var(--ink)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px 0}
+  .chip{font-size:12px;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:#fff}
+  .chip:hover{border-color:var(--green);color:var(--green-dark)}
+  .composer{display:flex;gap:8px;padding:12px 16px 16px}
+  .composer input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+  .composer input:focus{outline:2px solid var(--green);border-color:transparent}
+  .composer-label{padding:10px 16px 0;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+  /* Right panel */
+  .detail{padding:14px 16px;border-bottom:1px solid var(--border)}
+  .detail h3{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:10px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:13px}
+  .kv span:first-child{color:var(--muted)}
+  .kv span:last-child{font-weight:600;text-align:right}
+  .outcome-box{background:#F0FDF9;border:1px solid #A7F3D0;border-radius:10px;padding:10px 12px;font-size:13px}
+  .outcome-box.none{background:var(--panel);border-color:var(--border);color:var(--muted)}
+  .actions{display:grid;gap:8px}
+  .actions .btn{width:100%}
+  .timeline{max-height:300px;overflow-y:auto}
+  .tl-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
+  .tl-item:last-child{border-bottom:none}
+  .tl-dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:5px;flex:none}
+  .tl-dot.warn{background:#D97706}.tl-dot.err{background:#DC2626}.tl-dot.info{background:#9CA3AF}
+  .tl-item .when{color:var(--faint);font-size:11px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);transition:.25s;opacity:0;z-index:50;max-width:90vw}
+  .toast.show{transform:translateX(-50%);opacity:1}
+  footer{padding:0 24px 22px;color:var(--faint);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  @media(max-width:1100px){main{grid-template-columns:300px 1fr}.right-col{grid-column:1/-1}.metrics{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:720px){main{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header,main,.metrics{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-mark">D</div>
+    <div>
+      <h1>Dellivery NDR Rescue</h1>
+      <p>Failed-delivery rescue agent · Ops console</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="mode-pill" id="modePill">Demo data</span>
+    <input class="key-input" id="tmsKey" type="password" placeholder="Paste TMS sandbox API key for live NDRs" autocomplete="off">
+    <button class="btn btn-primary" id="loadLive">Load live NDRs</button>
+  </div>
+</header>
+
+<section class="metrics" id="metrics"></section>
+
+<main>
+  <div class="card">
+    <div class="card-head"><h2>Shipments</h2><span class="count" id="shipCount"></span></div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search name, AWB, brand, city…">
+      <div class="filter-row">
+        <select id="reasonFilter">
+          <option value="">All reasons</option>
+          <option value="CUSTOMER_NOT_REACHABLE">Not reachable</option>
+          <option value="ADDRESS_ISSUE">Address issue</option>
+          <option value="FUTURE_DELIVERY_REQUESTED">Future delivery</option>
+          <option value="CUSTOMER_REFUSED">Refused</option>
+          <option value="COD_NOT_READY">COD not ready</option>
+        </select>
+        <select id="statusFilter">
+          <option value="">All statuses</option>
+          <option value="queued">Queued</option>
+          <option value="contacted">Contacted</option>
+          <option value="resolved">Resolved</option>
+          <option value="human">Human takeover</option>
+          <option value="opted_out">Opted out</option>
+        </select>
+      </div>
+    </div>
+    <div class="ship-list" id="shipList"></div>
+  </div>
+
+  <div class="card">
+    <div class="chat-head" id="chatHead"></div>
+    <div class="chat-body" id="chatBody"></div>
+    <div class="composer-label" id="composerLabel">Reply as customer (simulator)</div>
+    <div class="chips" id="chips"></div>
+    <div class="composer">
+      <input id="chatInput" placeholder="Type the customer's reply… e.g. kal subah bhej do" autocomplete="off">
+      <button class="btn btn-primary" id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <div class="card right-col">
+    <div class="detail" id="detailBox"></div>
+    <div class="detail">
+      <h3>Actions</h3>
+      <div class="actions">
+        <button class="btn btn-primary" id="startBtn">Start conversation</button>
+        <button class="btn" id="reminderBtn">Send one reminder</button>
+        <button class="btn" id="takeoverBtn">Human takeover</button>
+      </div>
+      <div id="humanBox" style="display:none;margin-top:10px">
+        <div class="composer" style="padding:0">
+          <input id="humanInput" placeholder="Message as ops human…" autocomplete="off">
+          <button class="btn" id="humanSend">Send</button>
+        </div>
+      </div>
+    </div>
+    <div class="detail" style="border-bottom:none">
+      <h3>Shipment timeline</h3>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Agent replies in English · Hinglish · Hindi · Tamil. PII masked in logs; STOP opts out; no refunds/discounts promised.</span>
+  <span id="evalNote">Eval hooks: POST /api/eval/conversations</span>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = { conversations: [], metrics: null };
+let selectedId = null;
+const REASON_LABEL = { CUSTOMER_NOT_REACHABLE:'Not reachable', ADDRESS_ISSUE:'Address issue', FUTURE_DELIVERY_REQUESTED:'Future delivery', CUSTOMER_REFUSED:'Refused', COD_NOT_READY:'COD not ready' };
+const STATUS_LABEL = { queued:'Queued', contacted:'Contacted', resolved:'Resolved', human:'Human', opted_out:'Opted out', closed_abuse:'Closed' };
+const CHIPS = ['kal subah bhej do','Tomorrow evening please','Address galat hai. Flat 302, Shanti Apartments, Sector 21, SBI ATM ke paas, pincode 400021','UPI link bhej do','I never ordered this. Cancel it.','Discount do toh le lunga','STOP'];
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3400); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function api(path, body){
+  const res = await fetch(path, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : undefined);
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || ('Request failed: '+res.status));
+  return data;
+}
+function selected(){ return state.conversations.find(c=>c.id===selectedId) || state.conversations[0] || null; }
+
+function renderMetrics(){
+  const m = state.metrics; if(!m) return;
+  const cards = [
+    ['Contacted', m.contacted, 'customers messaged'],
+    ['Resolved', m.resolved, 'structured outcomes'],
+    ['Rescued', m.rescuedPct + '%', m.rescued + ' shipments saved from RTO', true],
+    ['Median resolve', m.medianResolveMinutes===null?'—':m.medianResolveMinutes+' min', 'target: under 2 hours'],
+    ['Cost / rescued', '₹'+Number(m.costPerRescuedInr).toFixed(2), 'deterministic agent, no AI fee'],
+    ['Est. RTO saving', '₹'+m.estimatedRtoSavingInr.toLocaleString('en-IN'), 'at ₹175 per avoided return'],
+  ];
+  $('metrics').innerHTML = cards.map(([l,v,s,hero])=>`<div class="metric${hero?' hero':''}"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join('');
+}
+function filtered(){
+  const q = $('search').value.toLowerCase(), r = $('reasonFilter').value, s = $('statusFilter').value;
+  return state.conversations.filter(c =>
+    (!r || c.reason===r) && (!s || c.status===s) &&
+    (!q || [c.customerName,c.awb,c.brand,c.city].join(' ').toLowerCase().includes(q)));
+}
+function renderList(){
+  const list = filtered();
+  $('shipCount').textContent = list.length + ' shown';
+  $('shipList').innerHTML = list.length ? list.map(c=>`
+    <div class="ship${selected()&&c.id===selected().id?' active':''}" data-id="${esc(c.id)}">
+      <div class="ship-top"><span class="ship-name">${esc(c.customerName)}</span><span class="pill ${esc(c.status)}">${STATUS_LABEL[c.status]||esc(c.status)}</span></div>
+      <div class="ship-meta">${esc(c.brand)} · ${esc(c.awb)} · ${esc(c.city)} ${esc(c.pincode)}</div>
+      <div class="ship-meta"><span class="reason">${REASON_LABEL[c.reason]||esc(c.reason)}</span>${c.codAmount?` · COD ₹${c.codAmount}`:''} · ${esc(c.lang)}${c.demo?' · demo':''}</div>
+    </div>`).join('') : '<div class="empty">No shipments match these filters.</div>';
+  document.querySelectorAll('.ship').forEach(el=>el.onclick=()=>{ selectedId=el.dataset.id; render(); });
+}
+function outcomeText(c){
+  if(c.pendingOps) return '⚠️ Write-back pending ops: ' + esc(c.pendingOps.action);
+  if(!c.outcome) return 'No outcome yet — agent is working the conversation.';
+  const o=c.outcome;
+  if(o.action==='reattempt') return `✅ Re-attempt scheduled: <b>${esc(o.date)}</b> (${esc(o.slot)}) — written to TMS.`;
+  if(o.action==='address_update') return `✅ Address updated: <b>${esc(o.line1)}${o.landmark?', near '+esc(o.landmark):''}, ${esc(o.pincode)}</b> — written to TMS.`;
+  if(o.action==='prepaid') return '✅ Switched to <b>prepaid</b> — TMS sends the payment link.';
+  if(o.action==='rto') return '↩️ <b>RTO confirmed</b> in TMS — parcel returning to brand.';
+  if(o.action==='opt_out') return '🛑 Customer opted out (STOP). Messaging blocked.';
+  if(o.action==='close_politely') return 'Closed politely after abusive message. Handed to ops.';
+  return esc(o.action);
+}
+function renderChat(){
+  const c = selected();
+  if(!c){ $('chatHead').innerHTML='<div class="who">No shipment selected</div>'; $('chatBody').innerHTML=''; return; }
+  const initials = c.customerName.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  $('chatHead').innerHTML = `<div class="avatar">${esc(initials)}</div>
+    <div><div class="who">${esc(c.customerName)} <span style="color:var(--faint);font-weight:500">${esc(c.phoneMasked)}</span></div>
+    <div class="sub">WhatsApp-style chat · ${esc(c.brand)} · ${esc(c.awb)} · ${REASON_LABEL[c.reason]||esc(c.reason)}</div></div>
+    <span class="pill ${esc(c.status)}" style="margin-left:auto">${STATUS_LABEL[c.status]||esc(c.status)}</span>`;
+  $('chatBody').innerHTML = c.messages.length ? c.messages.map(m=>`
+    <div class="bubble ${esc(m.from)}"><div class="from">${m.from==='agent'?'Dellivery agent':m.from==='human'?'Ops human':'Customer'}</div>${esc(m.text)}</div>`).join('')
+    : `<div class="chat-empty"><b>Not contacted yet.</b><br>Start the conversation and the agent will message ${esc(c.customerName.split(' ')[0])} in their language about the failed delivery.</div>`;
+  $('chatBody').scrollTop = $('chatBody').scrollHeight;
+  $('chips').innerHTML = CHIPS.map(t=>`<button class="chip">${esc(t)}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ $('chatInput').value=ch.textContent; sendCustomer(); });
+}
+function renderDetail(){
+  const c = selected(); if(!c) return;
+  $('detailBox').innerHTML = `<h3>Shipment</h3>
+    <div class="kv"><span>AWB</span><span>${esc(c.awb)}</span></div>
+    <div class="kv"><span>Brand</span><span>${esc(c.brand)}</span></div>
+    <div class="kv"><span>Failure reason</span><span>${REASON_LABEL[c.reason]||esc(c.reason)}</span></div>
+    <div class="kv"><span>City / pincode</span><span>${esc(c.city)} ${esc(c.pincode)}</span></div>
+    <div class="kv"><span>COD amount</span><span>${c.codAmount?'₹'+c.codAmount:'—'}</span></div>
+    <div class="kv"><span>Language</span><span>${esc(c.lang)}</span></div>
+    <div class="kv"><span>Source</span><span>${c.demo?'Demo data':'Live TMS'}</span></div>
+    <h3 style="margin-top:14px">Outcome</h3>
+    <div class="outcome-box${c.outcome?'':' none'}">${outcomeText(c)}</div>`;
+  $('timeline').innerHTML = [...c.timeline].reverse().map(e=>{
+    const cls = e.type.includes('failed')?'err':(e.type==='guardrail'||e.type==='validation')?'warn':(e.type==='message_received'?'info':'');
+    return `<div class="tl-item"><div class="tl-dot ${cls}"></div><div><div>${esc(e.detail)}</div><div class="when">${new Date(e.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${esc(e.type)}</div></div></div>`;
+  }).join('') || '<div class="empty">No events yet.</div>';
+  $('startBtn').disabled = Boolean(c.contactedAt);
+  $('startBtn').textContent = c.contactedAt ? 'Conversation started' : 'Start conversation';
+  $('reminderBtn').disabled = c.reminded || c.customerReplied || c.status==='opted_out';
+  $('reminderBtn').textContent = c.reminded ? 'Reminder sent (one only)' : 'Send one reminder';
+  $('takeoverBtn').textContent = c.humanTakeover ? 'Hand back to agent' : 'Human takeover';
+  $('humanBox').style.display = c.humanTakeover ? 'block' : 'none';
+  $('composerLabel').textContent = c.humanTakeover ? 'Reply as customer (agent paused — ops human is handling)' : 'Reply as customer (simulator)';
+}
+function render(){ renderMetrics(); renderList(); renderChat(); renderDetail(); }
+async function refresh(){ const data = await api('/api/ops/state'); state = data; if(!selectedId && data.conversations[0]) selectedId = data.conversations[0].id; render(); }
+function applyConversation(conv, metrics){
+  const i = state.conversations.findIndex(c=>c.id===conv.id);
+  if(i>=0) state.conversations[i]=conv; else state.conversations.unshift(conv);
+  if(metrics) state.metrics = metrics;
+  render();
+}
+async function sendCustomer(){
+  const c = selected(); const text = $('chatInput').value.trim();
+  if(!c || !text) return;
+  $('chatInput').value=''; $('sendBtn').disabled=true;
+  try{
+    const data = await api('/api/chat/message', {conversation_id:c.id, text});
+    applyConversation(data.conversation, data.metrics);
+    if(data.messages.length===0 && c.humanTakeover) toast('Agent paused — message routed to ops human.');
+  }catch(e){ toast(e.message); }
+  $('sendBtn').disabled=false; $('chatInput').focus();
+}
+$('sendBtn').onclick = sendCustomer;
+$('chatInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendCustomer(); });
+$('search').oninput = renderList; $('reasonFilter').onchange = renderList; $('statusFilter').onchange = renderList;
+$('startBtn').onclick = async ()=>{ const c=selected(); if(!c) return;
+  try{ const d=await api('/api/ops/action',{action:'start',conversation_id:c.id}); applyConversation(d.conversation); toast('Opening message sent in customer language.'); }
+  catch(e){ toast(e.message); } };
+$('reminderBtn').onclick = async ()=>{ const c=selected(); if(!c) return;
+  try{ const d=await api('/api/ops/action',{action:'reminder',conversation_id:c.id}); applyConversation(d.conversation); toast('One reminder sent. No more spam — then ops.'); }
+  catch(e){ toast(e.message); } };
+$('takeoverBtn').onclick = async ()=>{ const c=selected(); if(!c) return;
+  try{ const d=await api('/api/ops/action',{action:'takeover',conversation_id:c.id,enabled:!c.humanTakeover}); applyConversation(d.conversation); toast(c.humanTakeover?'Handed back to agent.':'You have taken over. Agent is paused.'); }
+  catch(e){ toast(e.message); } };
+$('humanSend').onclick = async ()=>{ const c=selected(); const text=$('humanInput').value.trim(); if(!c||!text) return;
+  try{ const d=await api('/api/ops/action',{action:'send',conversation_id:c.id,text}); $('humanInput').value=''; applyConversation(d.conversation); }
+  catch(e){ toast(e.message); } };
+$('loadLive').onclick = async ()=>{
+  const key = $('tmsKey').value.trim();
+  if(!key){ toast('Paste your TMS sandbox API key first.'); return; }
+  $('loadLive').disabled=true; $('loadLive').textContent='Loading…';
+  try{
+    const d = await api('/api/ops/action',{action:'load_live',tms_api_key:key});
+    state = { conversations:d.conversations, metrics:d.metrics };
+    const live = d.conversations.find(c=>!c.demo);
+    if(live) selectedId = live.id;
+    $('modePill').textContent='Live TMS'; $('modePill').classList.add('live');
+    render();
+    toast(`Loaded ${d.loaded} open NDRs from TMS (${d.pagesFetched} page${d.pagesFetched>1?'s':''}, paginated).`);
+  }catch(e){ toast('TMS load failed: '+e.message); }
+  $('loadLive').disabled=false; $('loadLive').textContent='Load live NDRs';
+};
+refresh().catch(e=>toast(e.message));
+</script>
+</body>
+</html>
